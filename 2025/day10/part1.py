@@ -2,7 +2,6 @@ import sys
 from dataclasses import dataclass
 import re
 from collections import deque
-import numpy as np
 
 @dataclass
 class Machine:
