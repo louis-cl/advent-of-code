@@ -9,5 +9,5 @@
 
 (comment
   (check)
-  (part1 (slurp "day0/sample.txt"))
-  (part1 (slurp "day0/input.txt")))
+  (part1 (slurp "inputs/day00.sample.txt"))
+  (part1 (slurp "inputs/day00.txt")))
