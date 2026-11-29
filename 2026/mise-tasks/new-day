@@ -1,0 +1,14 @@
+#!/bin/sh
+#MISE description="Copy the Day 0 starter into a new day folder"
+set -eu
+
+case "${1-}:$#" in
+    [1-9]:1|0[1-9]:1|1[0-9]:1|2[0-5]:1) ;;
+    *) printf 'Usage: mise run new-day DAY (1-25)\n' >&2; exit 2 ;;
+esac
+
+cd "$(dirname "$0")/.."
+day=$(printf 'day%02d' "${1#0}")
+mkdir -- "$day"
+sed "s|\"day0/|\"$day/|g" day0/main.janet > "$day/main.janet"
+printf 'Created %s/main.janet\n' "$day"
