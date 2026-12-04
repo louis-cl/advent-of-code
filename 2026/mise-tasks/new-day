@@ -1,5 +1,5 @@
 #!/bin/sh
-#MISE description="Copy the Day 0 starter into a new day folder"
+#MISE description="Copy the Day 0 starter into a new Janet file"
 set -eu
 
 case "${1-}:$#" in
@@ -9,7 +9,12 @@ esac
 
 cd "$(dirname "$0")/.."
 day=$(printf 'day%02d' "${1#0}")
-mkdir -- "$day"
+target="$day.janet"
+if [ -e "$target" ] || [ -L "$target" ]; then
+    printf 'Refusing to overwrite %s\n' "$target" >&2
+    exit 1
+fi
 mkdir -p -- inputs
-sed "s|\"inputs/day00|\"inputs/$day|g" day0/main.janet > "$day/main.janet"
-printf 'Created %s/main.janet\n' "$day"
+set -C
+sed "s|\"inputs/day00|\"inputs/$day|g" day00.janet > "$target"
+printf 'Created %s\n' "$target"
