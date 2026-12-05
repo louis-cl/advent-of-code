@@ -1,14 +1,14 @@
 # a button is a tagged tuple: [:append 3] [:mul 11] [:div 7] [:replace "1" "8"] [:oct] [:bksp]
-(def button-peg (peg/compile
-                 ~{:main (* "[" :inside "]" -1)
-                   :num (number :d+)
-                   :inside (+ 
-                            (* (constant :replace) (<- :d+) "->" (<- :d+))
-                            (* (/ "bksp" :bksp))
-                            (* (/ "oct" :oct))
-                            (* (constant :append) :num)
-                            (* (constant :mul) "*" :num)
-                            (* (constant :div) "/" :num))}))
+(def button-peg
+  (peg/compile
+    ~{:main (* "[" :inside "]" -1)
+      :num (number :d+)
+      :inside (+ (* (constant :replace) (<- :d+) "->" (<- :d+))
+                 (/ "bksp" :bksp)
+                 (/ "oct" :oct)
+                 (* (constant :append) :num)
+                 (* (constant :mul) "*" :num)
+                 (* (constant :div) "/" :num))}))
 
 (defn parse-button [text]
   (when-let [r (peg/match button-peg text)]
@@ -46,41 +46,30 @@
                              [[:bksp] 26 2] [[:bksp] 2 0] [[:bksp] 0 0]]
   (check (string/format "%q on %d" button before) ((->fn button) before) after))
 
-(defn explore [seen current max-depth buttons]
-  (if (< 0 max-depth)
-      (each button buttons
-        (def val ((->fn button) current))
-        (put seen val true)
-        (explore seen val (dec max-depth) buttons)))
+(defn explore-by-depth [seen current presses-left buttons]
+  (put seen current true)
+  (when (> presses-left 0)
+    (each press buttons
+      (explore-by-depth seen (press current) (dec presses-left) buttons)))
   seen)
 
-(defn part1 [text] 
-  (->> text
-       (string/split " ")
-       (map parse-button)
-       (explore @{0 true} 0 3)
-       keys
-       sum))
+(defn part1 [text]
+  (->> text (string/split " ")
+       (map (comp ->fn parse-button))
+       (explore-by-depth @{} 0 3)
+       keys sum))
 
-# same as explore but capped at 4 digits
-# grow until it doesnt grow anymore I guess
-(defn explore2 [seen current buttons]
-  (cond
-    (has-key? seen current) nil
-    (> current 9999) nil
-    (do # this is new and within range, add and explore
-      (put seen current true) 
-      (each button buttons (explore2 seen (button current) buttons))
-      ))
+(defn explore-four-digits [seen current buttons]
+  (unless (or (> current 9999) (has-key? seen current))
+    (put seen current true)
+    (each press buttons
+      (explore-four-digits seen (press current) buttons)))
   seen)
-
 
 (defn part2 [text]
-  (->> text
-       (string/split " ")
-       (map parse-button)
-       (map ->fn)
-       (explore2 @{} 0)
+  (->> text (string/split " ")
+       (map (comp ->fn parse-button))
+       (explore-four-digits @{} 0)
        keys
        sum))
 
@@ -91,4 +80,3 @@
 (let [input (string/trim (slurp "inputs/day05.txt"))]
   (check "part 1 input" (part1 input) 19096)
   (check "part 2 input" (part2 input) 40829482))
-
