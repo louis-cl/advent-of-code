@@ -62,9 +62,33 @@
        keys
        sum))
 
+# same as explore but capped at 4 digits
+# grow until it doesnt grow anymore I guess
+(defn explore2 [seen current buttons]
+  (cond
+    (has-key? seen current) nil
+    (> current 9999) nil
+    (do # this is new and within range, add and explore
+      (put seen current true) 
+      (each button buttons (explore2 seen (button current) buttons))
+      ))
+  seen)
+
+
+(defn part2 [text]
+  (->> text
+       (string/split " ")
+       (map parse-button)
+       (map ->fn)
+       (explore2 @{} 0)
+       keys
+       sum))
+
 (let [sample (string/trim (slurp "inputs/day05.sample.txt"))]
-  (check "part 1 sample" (part1 sample) 4268))
+  (check "part 1 sample" (part1 sample) 4268)
+  (check "part 2 sample" (part2 sample) 35332647))
 
 (let [input (string/trim (slurp "inputs/day05.txt"))]
-  (check "part 1 input" (part1 input) nil))
+  (check "part 1 input" (part1 input) 19096)
+  (check "part 2 input" (part2 input) 40829482))
 
