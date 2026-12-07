@@ -7,7 +7,7 @@
 
 (def line-peg
   (peg/compile
-   ~{:main (* :name " is " :where)
+   ~{:main (* :name " is " :where -1)
      :name (<- (some (range "AZ")))
      :where (+ (* (constant :at) "at " :coords)
                (* (constant :offset) :coords " from " :name)
