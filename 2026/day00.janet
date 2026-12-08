@@ -5,7 +5,7 @@
   (cond
     (nil? expected) (printf "%s: %q" name actual)
     (not (deep= (freeze actual) (freeze expected)))
-    (printf "FAIL %s: got %q, expected %q" name actual expected)
+    (errorf "%s: got %q, expected %q" name actual expected)
     :ok))
 
 (let [sample (string/trim (slurp "inputs/day00.sample.txt"))]
