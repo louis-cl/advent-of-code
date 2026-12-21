@@ -57,23 +57,57 @@
   (seq [delta :in [[-1 0] [1 0] [0 -1] [0 1]]]
     (tuple ;(map |(step grid $ delta) robots))))
 
+(defn distances-from [start next-states]
+  (def distances @{start 0})
+  (def queue @[start])
+  (each state queue
+    (def dist (inc (distances state)))
+    (each next (next-states state)
+      (when (nil? (distances next))
+        (put distances next dist)
+        (array/push queue next))))
+  distances)
+
 (defn broadcast-distance [grid robots]
-  (def seen @{robots true})
+  (def next-tiles (partial neighbors grid))
+  (defn shelter-distances [start]
+    (def tiles (distances-from start next-tiles))
+    (def shelter (or (find |(= (get-in grid $) (chr "S")) (keys tiles))
+                     (error "Robot has no reachable shelter")))
+    (distances-from shelter next-tiles))
 
-  (defn visit! [pos]
-    (unless (seen pos)
-      (put seen pos true)
-      true))
+  (def distances (map shelter-distances robots))
+  (defn remaining [state]
+    (max 0 ;(map get distances state)))
 
-  (defn search [frontier dist]
-    (pp dist)
-    (cond
-      (empty? frontier) nil
-      (some (fn [robots]
-              (all |(= (get-in grid $) (chr "S")) robots))
-            frontier) dist
-      (search (filter visit! (mapcat |(group-neighbors grid $) frontier)) (inc dist))))
-  (search [robots] 0))
+  # With a consistent integer bound, A* can scan priority buckets in order.
+  (def best @{})
+  (def buckets @{})
+  (var last-priority 0)
+  (defn enqueue! [state dist]
+    (when (< dist (get best state math/inf))
+      (def priority (+ dist (remaining state)))
+      (unless (get buckets priority)
+        (put buckets priority @[]))
+      (array/push (buckets priority) [state dist])
+      (put best state dist)
+      (set last-priority (max last-priority priority))))
+
+  (enqueue! robots 0)
+  (label done
+    (var priority (remaining robots))
+    (while (<= priority last-priority)
+      (when-let [bucket (get buckets priority)]
+        (while (not (empty? bucket))
+          (def [state dist] (array/pop bucket))
+          (when (= dist (best state))
+            (when (= dist priority)
+              (return done dist))
+            (each next (group-neighbors grid state)
+              (enqueue! next (inc dist)))))
+        (put buckets priority nil))
+      (++ priority))
+    (error "No broadcast sequence reaches all shelters")))
 
 (defn solve-group [text]
   (def grid (string/split "\n" text))
@@ -81,7 +115,7 @@
                     [col byte] :pairs line
                     :when (= byte (chr "@"))]
                 [row col]))
-  (broadcast-distance grid starts))
+  (broadcast-distance grid (tuple ;starts)))
 
 (defn part2 [text]
   (->> text
@@ -96,4 +130,4 @@
 
 (let [input (slurp "inputs/day10.txt")]
   (check "part 1" (part1 input) 36443889664)
-  (check "part 2" (part2 input) 36443889664))
+  (check "part 2" (part2 input) 735664800))
