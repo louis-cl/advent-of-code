@@ -15,33 +15,33 @@
 
 (defn parse-line [line] (peg/match line-peg line))
 
+(defn parse [text]
+  (map parse-line (string/split "\n" text)))
+
 (defn execute-guard [[sign rhs] lhs]
-  (match sign
+  (case sign
     "<" (< lhs rhs)
     ">" (> lhs rhs)))
 
 (defn execute [acc [t n guard]]
   (if (and guard (not (execute-guard guard acc)))
     acc
-    (match t
+    (case t
       :add (+ acc n)
       :reflect (- n acc))))
 
 (defn part1 [text]
-  (->> text
-       (string/split "\n")
-       (map parse-line)
-       (reduce execute 2026)))
+  (reduce execute 2026 (parse text)))
 
 (defn undo-guard [[sign rhs] [lo hi] [a b]]
   # First range took the update; second skipped it.
-  (match sign
+  (case sign
     "<" [[a (min b (dec rhs))] [(max lo rhs) hi]]
     ">" [[(max a (inc rhs)) b] [lo (min hi rhs)]]))
 
 (defn merge-ranges [ranges]
   (def merged @[])
-  (each [lo hi] (sort ranges (fn [[a] [b]] (< a b)))
+  (each [lo hi] (sort ranges)
     (def [a b] (or (array/peek merged) [nil nil]))
     (if (and b (<= lo (inc b)))
       (put merged (dec (length merged)) [a (max b hi)])
@@ -49,22 +49,19 @@
   merged)
 
 (defn undo [targets [t n guard]]
-  (merge-ranges
+  (def ranges
     (seq [[lo hi] :in targets
-          :let [target [lo hi]
-                previous (match t
+          :let [previous (case t
                            :add [(- lo n) (- hi n)]
                            :reflect [(- n hi) (- n lo)])]
-          [a b] :in (if guard (undo-guard guard target previous) [previous])
+          [a b] :in (if guard (undo-guard guard [lo hi] previous) [previous])
           :when (<= a b)]
-      [a b])))
+      [a b]))
+  # An unguarded update is one-to-one and preserves gaps between ranges.
+  (if guard (merge-ranges ranges) ranges))
 
-# start from the bottom with 2026 and apply the inverse operation
-# on guards, generate both candidates if possible
 (defn part2 [text]
-  (->> text
-       (string/split "\n")
-       (map parse-line)
+  (->> (parse text)
        reverse
        (reduce undo [[2026 2026]])
        (map (fn [[lo hi]] (inc (- hi lo))))
